@@ -14,6 +14,13 @@ dotenv.config({ path: path.resolve() + "/.env" });
  */
 
 function formatError(error) {
+  // Connection errors, e.g. when the API is unreachable, do not have a response.
+  if (!error.response) {
+    console.log(`Request failed without a response: ${error.message || error.code}`);
+
+    throw error;
+  }
+
   const responseStatus = `${error.response.status} (${error.response.statusText})`;
 
   console.log(

@@ -17,6 +17,13 @@ const auth = Buffer.from(process.env.CLIENT_ID + ":" + process.env.CLIENT_SECRET
  */
 
 function formatError(error) {
+  // Connection errors, e.g. when the API is unreachable, do not have a response.
+  if (!error.response) {
+    console.log(`Request failed without a response: ${error.message || error.code}`);
+
+    throw error;
+  }
+
   const responseStatus = `${error.response.status} (${error.response.statusText})`;
 
   console.log(
