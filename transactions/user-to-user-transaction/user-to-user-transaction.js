@@ -28,10 +28,45 @@ function formatError(error) {
 }
 
 /**
- * Create and commit a 1 USD transaction from a specific card.
+ * Obtain an OAuth access token using the client credentials grant.
  */
 
-export async function createAndCommitTransaction(sourceCardID = null) {
+export async function getAccessToken() {
+  const auth = Buffer.from(`${process.env.CLIENT_ID}:${process.env.CLIENT_SECRET}`).toString("base64");
+
+  try {
+    const response = await axios.request({
+      method: "POST",
+      url: `${process.env.BASE_URL}/oauth2/token`,
+      headers: {
+        Authorization: `Basic ${auth}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      data: "grant_type=client_credentials",
+    });
+
+    return response.data.access_token;
+  } catch (error) {
+    formatError(error);
+  }
+}
+
+/**
+ * Create and commit a 1 USD transaction from a specific card.
+ * Sending funds to another user requires a one-time password (OTP),
+ * which is typically provided by an OTP application, e.g. Google Authenticator.
+ */
+
+export async function createAndCommitTransaction(accessToken, sourceCardID, otpToken) {
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "content-type": "application/json",
+  };
+
+  if (otpToken) {
+    headers["OTP-Token"] = otpToken;
+  }
+
   try {
     const response = await axios.request({
       method: "POST",
@@ -43,10 +78,7 @@ export async function createAndCommitTransaction(sourceCardID = null) {
         },
         destination: `${process.env.DESTINATION_EMAIL_ACCOUNT}`,
       },
-      headers: {
-        Authorization: `Bearer ${process.env.ACCESS_TOKEN}`,
-        "content-type": "application/json",
-      },
+      headers,
     });
 
     return response.data;
@@ -59,13 +91,13 @@ export async function createAndCommitTransaction(sourceCardID = null) {
  * Get the first card with available balance (if one exists).
  */
 
-export async function getCardWithFunds() {
+export async function getCardWithFunds(accessToken) {
   try {
     const response = await axios.request({
       method: "GET",
       url: `${process.env.BASE_URL}/v0/me/cards`,
       headers: {
-        Authorization: `Bearer ${process.env.ACCESS_TOKEN}`,
+        Authorization: `Bearer ${accessToken}`,
       },
     });
 
